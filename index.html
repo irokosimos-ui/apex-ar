@@ -4432,7 +4432,7 @@ function polar(e){let r=wheel.getBoundingClientRect();return Math.atan2(e.client
 wheel.onpointerdown=e=>{pointer=e.pointerId;wheel.setPointerCapture(pointer);angle=polar(e)}
 wheel.onpointermove=e=>{if(pointer!==e.pointerId)return;let a=polar(e)-angle;turn(Math.round(Math.min(1,Math.max(-1,Math.atan2(Math.sin(a),Math.cos(a))*1.36))*100)/100)}
 wheel.onlostpointercapture=()=>{pointer=null;turn(0)}
-function nitro(){if(ms>0){if(online)send('nitro');else cars[0].fire=true}}
+function nitro(){if(ms>0){if(online&&!pages)send('nitro');else cars[0].fire=true}}
 el('nitro').onpointerdown=nitro
 onkeydown=e=>{if(!active)return
 if(e.key==='ArrowUp'||e.key==='ArrowDown')control(e.key==='ArrowUp'?1:-1)
@@ -4444,7 +4444,7 @@ setInterval(()=>{if(active&&(acc||steer)){send(String(acc));send('s'+steer)}},15
 function note(t){error=t;until=performance.now()+2400}
 function change(raw,blocks){
  try{let next=circuit(raw,blocks)
- if(online)send(JSON.stringify({raw,blocks}));else{track=next;rebuild()}
+ if(online&&!pages)send(JSON.stringify({raw,blocks}));else{track=next;rebuild()}
  }catch(e){note(e.message)}}
 function edit(m){mode=m;stroke=[];el('glass').style.pointerEvents=m?'auto':'none';el('pencil').className=m==='line'?'green':'';el('block').className=m==='block'?'green':'';ink.clearRect(0,0,innerWidth,innerHeight)}
 el('pencil').onclick=()=>edit(mode==='line'?'':'line')
@@ -4522,7 +4522,7 @@ function frame(t,frameXR){
  }else if(pose&&ms===null&&t-scan>300){scan=t;scanDepth(frameXR,pose.views[0])}
  }
  if(online)detect(t)
- else if(start){ms=t-start;if(ms>0){
+ if(start){ms=t-start;if(ms>0){
  for(let p of cars){p.a=p.id?(track.turn(p.d+.036)&&p.v>.69?-1:1):acc;p.steer=p.id?0:steer}
  tick(cars,track,dt,ms)}}
  draw()
@@ -4538,7 +4538,7 @@ function frame(t,frameXR){
  el('nitro').innerText='⚡ N₂O\n'+Math.floor(p.n)+'%'
  el('nitro').disabled=p.n<35||!!p.boost
  el('notice').className=ms===null?'lobby':''
- el('info').innerText=p.finish?'Финиш • '+rank+' место • '+(p.finish/1000).toFixed(2)+' с\n'+sorted.map(c=>'№'+(c.id+1)+' '+names[c.c]+'  '+(c.finish?(c.finish/1000).toFixed(2)+' с':'на трассе')).join('\n'):session&&!anchor?(hit?'Проверьте точку на полу':'Направьте камеру на пол и плавно двигайте телефон'):online&&!pts?'Наведите камеру на метку APEX':t<until?error:mode==='line'?'Проведите замкнутую линию':mode==='block'?'Коснитесь предмета. Нажмите «Предмет» ещё раз, чтобы закончить':ms===null?(online?'Код '+el('code').value+' • '+cars.filter(c=>c.ready).length+' из '+cars.length+' готовы'+(host!==id?' • ждём старта':''):session?'Трасса на полу • бот':'Тренировка • бот'):ms<0?Math.ceil(-ms/1000):p.hit?'Контакт!':p.slip?'Занос!':p.boost?'НИТРО':track.turn(p.d+.045)?'Поворот • до '+[73,79,69][p.c]+' км/ч':'Прямая • газ!'
+ el('info').innerText=p.finish?'Финиш • '+rank+' место • '+(p.finish/1000).toFixed(2)+' с\n'+sorted.map(c=>'№'+(c.id+1)+' '+names[c.c]+'  '+(c.finish?(c.finish/1000).toFixed(2)+' с':'на трассе')).join('\n'):session&&!anchor?(hit?'Проверьте точку на полу':'Направьте камеру на пол и плавно двигайте телефон'):online&&!pts?'Наведите камеру на метку APEX':t<until?error:mode==='line'?'Проведите замкнутую линию':mode==='block'?'Коснитесь предмета. Нажмите «Предмет» ещё раз, чтобы закончить':ms===null?(online&&!pages?'Код '+el('code').value+' • '+cars.filter(c=>c.ready).length+' из '+cars.length+' готовы'+(host!==id?' • ждём старта':''):session?'Трасса на полу • бот':'Тренировка • бот'):ms<0?Math.ceil(-ms/1000):p.hit?'Контакт!':p.slip?'Занос!':p.boost?'НИТРО':track.turn(p.d+.045)?'Поворот • до '+[73,79,69][p.c]+' км/ч':'Прямая • газ!'
  }
  if(!session)requestAnimationFrame(frame)
 }
@@ -4552,15 +4552,22 @@ function stop(msg=''){
 el('back').onclick=()=>stop()
 function solo(){online=false;cars=[choice,(choice+1)%3].map((c,id)=>({...driver(id,c),ready:true}));show()}
 el('demo').onclick=solo
-el('go').onclick=()=>{if(online)send('go');else start=performance.now()+3000}
+el('go').onclick=()=>{if(online&&!pages)send('go');else start=performance.now()+3000}
+const pages=location.hostname.endsWith('.github.io')
+if(pages){
+ el('code').parentElement.hidden=true
+ el('play').textContent='Камера • QR с ботом'
+ $('small').textContent='AR • СОЛО'
+ $('details p').innerHTML='Для камеры положите <a href="marker.png" target="_blank">QR-метку</a> на пол и держите её в кадре. Для игры без метки выберите тренировку или поиск пола. Для гонок с друзьями <a href="https://github.com/irokosimos-ui/apex-ar#запуск">запустите сервер</a>.'
+}
 el('play').onclick=async()=>{
 if(location.protocol==='file:')return el('err').textContent='Для камеры запустите start.cmd и откройте ссылку на телефоне.'
 if(!/^\d{4}$/.test(el('code').value))return el('err').textContent='Введите четыре цифры.'
 online=true;el('play').disabled=el('demo').disabled=true
 try{
-if(!window.jsQR)await new Promise((ok,no)=>{let s=document.createElement('script');s.src='/qr.js';s.onload=ok;s.onerror=no;document.head.append(s)})
+if(!window.jsQR)await new Promise((ok,no)=>{let s=document.createElement('script');s.src=pages?'./qr.js':'/qr.js';s.onload=ok;s.onerror=no;document.head.append(s)})
 cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})
-video.srcObject=cam;show();await video.play();if(!active)return
+video.srcObject=cam;if(pages)cars=[choice,(choice+1)%3].map((c,id)=>({...driver(id,c),ready:true}));show();await video.play();if(!active||pages)return
 sock=new WebSocket(location.origin.replace('http','ws')+'/'+el('code').value)
 sock.onopen=()=>{send('c'+choice);if(ready)send('ready')}
 sock.onmessage=e=>{let m=JSON.parse(e.data);if('id'in m)id=m.id;if(m.raw){track=circuit(m.raw,m.blocks);rebuild()}if(m.cars){cars=m.cars;ms=m.ms;host=m.host}}
